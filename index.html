@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Simulação educativa em Python para comparar amostragem aleatória, estratificada e por conveniência. Dados inteiramente fictícios.">
+  <meta name="theme-color" content="#122e42">
+  <title>Laboratório de amostragem · Filipe Almeida</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23122e42'/%3E%3Cpath d='M15 45V30M31 45V16M47 45V24' stroke='%2379ddd0' stroke-width='9'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#conteudo">Saltar para o conteúdo</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#inicio" aria-label="Laboratório de amostragem, início"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 26V16M16 26V5M27 26V11"/></svg><span>ESTATÍSTICA <strong>EM PRÁTICA</strong></span></a>
+      <nav aria-label="Navegação principal"><a href="#comparacao">Comparar</a><a href="#margem">Margem de erro</a><a href="#metodo">Método e código</a></nav>
+    </div>
+  </header>
+  <main id="conteudo">
+    <section class="intro" id="inicio" aria-labelledby="page-title">
+      <div class="eyebrow">UC00598 · Trabalho de Filipe Almeida</div>
+      <h1 id="page-title">Laboratório de amostragem</h1>
+      <p class="lead">Escolhe uma amostra. Compara os resultados. Descobre por que uma margem pequena pode dar uma falsa sensação de certeza.</p>
+      <p class="disclosure"><span class="disclosure-mark" aria-hidden="true">i</span><span>Simulação educativa com <strong>dados inteiramente fictícios</strong>. Não foram inquiridas pessoas reais.</span></p>
+    </section>
+
+    <div class="workspace" id="comparacao">
+      <aside class="controls" aria-labelledby="controls-title">
+        <h2 id="controls-title">Preparar a experiência</h2>
+        <p class="controls-intro">A população mantém-se fixa: <strong>1000 utilizadores</strong> de uma aplicação de gestão de tarefas.</p>
+        <form id="simulationForm">
+          <fieldset id="controlFields" disabled>
+            <legend class="sr-only">Parâmetros da simulação</legend>
+            <div class="field">
+              <label for="sampleSize">Pessoas em cada amostra</label>
+              <div class="range-value"><output id="sampleOutput" for="sampleSize">100</output><span id="sampleFraction">10% da população</span></div>
+              <input type="range" id="sampleSize" name="n" min="20" max="500" step="20" value="100" aria-describedby="sampleHelp">
+              <div class="range-ends" aria-hidden="true"><span>20</span><span>500</span></div>
+              <p class="field-help" id="sampleHelp">O mesmo tamanho é usado nas três técnicas, em passos de 20.</p>
+            </div>
+            <div class="field">
+              <label for="seed">Número do sorteio</label>
+              <input type="number" id="seed" name="seed" min="0" max="99999999" step="1" value="20261126" inputmode="numeric" required aria-describedby="seedHelp">
+              <p class="field-help" id="seedHelp">A mesma semente permite repetir exatamente a escolha.</p>
+            </div>
+            <div class="field">
+              <label for="confidence">Nível de confiança</label>
+              <select id="confidence" name="confidence" aria-describedby="confidenceHelp"><option value="90">90%</option><option value="95" selected>95%</option><option value="99">99%</option></select>
+              <p class="field-help" id="confidenceHelp">Usado no exemplo da margem de erro para a amostra aleatória simples.</p>
+            </div>
+            <button type="submit" class="button primary full" id="simulateBtn">Simular amostras</button>
+            <button type="button" class="button secondary full" id="newDrawBtn">Fazer novo sorteio</button>
+            <button type="button" class="text-button" id="resetBtn">Repor o exemplo do trabalho</button>
+          </fieldset>
+        </form>
+        <div class="runtime-status" id="runtimeStatus" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span id="statusText">A preparar o Python… Na primeira visita pode demorar alguns segundos.</span></div>
+        <button type="button" class="button secondary full" id="retryBtn" hidden>Tentar novamente</button>
+        <p id="inputError" class="error-message" role="alert" hidden></p>
+        <p id="pendingChanges" class="pending-message" hidden>Parâmetros alterados. Carrega em “Simular amostras” para atualizar os resultados.</p>
+      </aside>
+
+      <section class="results" aria-labelledby="results-title" aria-busy="true" id="resultsPanel">
+        <div class="section-heading"><div><div class="eyebrow">A MESMA POPULAÇÃO, TRÊS ESCOLHAS</div><h2 id="results-title">Quem fica na amostra?</h2></div><button type="button" class="button compact secondary" id="shareBtn" disabled>Copiar ligação</button></div>
+        <div id="loadingPlaceholder" class="placeholder"><div class="placeholder-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div><p>Os resultados aparecem depois de o código Python executar.</p></div>
+        <div id="resultContent" hidden>
+          <div class="population-note"><span>Valor de referência da população</span><strong id="populationValue">—</strong><span id="populationCount">—</span></div>
+          <figure class="bar-figure"><figcaption>Utilizadores com queixa de lentidão</figcaption><div id="comparisonChart"></div><div class="chart-axis" aria-hidden="true"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div></figure>
+          <p id="snapshotSummary" class="snapshot-summary"></p>
+          <div class="table-scroll" tabindex="0" aria-label="Tabela dos resultados; pode deslocar horizontalmente"><table><caption>Resultados deste sorteio</caption><thead><tr><th scope="col">Seleção</th><th scope="col">Lentidão</th><th scope="col">Erro observado</th><th scope="col">Leitura</th><th scope="col">Telemóvel</th></tr></thead><tbody id="resultsTable"></tbody></table></div>
+          <p class="small-note">Erro observado = percentagem da amostra − percentagem da população, em pontos percentuais (p.p.). Um valor negativo indica uma estimativa abaixo da população.</p>
+          <div class="method-strip"><p><strong>Aleatória simples</strong>Um sorteio entre todos os 1000 utilizadores.</p><p><strong>Estratificada por idade</strong>Um sorteio em cada uma das quatro faixas etárias.</p><p><strong>Conveniência</strong>Os primeiros utilizadores disponíveis que usam computador. Exclui quem usa telemóvel.</p></div>
+          <details class="details"><summary>Ver a composição das amostras por idade</summary><div class="table-scroll"><table><caption>Distribuição pelas quatro faixas etárias</caption><thead><tr><th scope="col">Faixa etária</th><th scope="col">População</th><th scope="col">Aleatória</th><th scope="col">Estratificada</th><th scope="col">Conveniência</th></tr></thead><tbody id="ageTable"></tbody></table></div><p class="small-note">A estratificação mantém exatamente a proporção de cada grupo. Os passos de 20 permitem selecionar 6, 7, 5 e 2 pessoas de cada faixa, respetivamente, por cada 20 pessoas da amostra.</p></details>
+        </div>
+      </section>
+    </div>
+
+    <section id="margem" class="section margin-section" aria-labelledby="margin-title">
+      <div class="section-heading"><div><div class="eyebrow">UM NÚMERO CERTO PODE SER MAL USADO</div><h2 id="margin-title">Quando a margem engana</h2></div></div>
+      <p class="section-lead">A margem de erro representa a incerteza do sorteio. <strong>Não corrige a exclusão de um grupo de utilizadores.</strong></p>
+      <div id="marginContent" hidden>
+        <div class="interval-grid">
+          <article class="interval-panel valid"><div class="panel-label">Aplicação adequada · aproximação</div><h3>Amostra aleatória simples</h3><p class="interval-value" id="srsIntervalValue"></p><div id="srsIntervalChart" class="interval-chart"></div><p id="srsIntervalExplanation"></p></article>
+          <article class="interval-panel invalid"><div class="panel-label">Exemplo de uso incorreto</div><h3>Amostra por conveniência</h3><p class="interval-value" id="convenienceIntervalValue"></p><div id="convenienceIntervalChart" class="interval-chart"></div><p><strong>Este intervalo não é válido para a amostragem por conveniência.</strong></p><p id="convenienceIntervalExplanation"></p></article>
+        </div>
+        <p class="interval-legend"><span aria-hidden="true"></span>A linha vertical assinala o valor conhecido da população fictícia. As escalas vão de 0% a 100%.</p>
+        <div class="try-this"><strong>Experimenta aumentar a amostra para 500.</strong><p>A margem calculada diminui, mas a amostra por conveniência continua a excluir os utilizadores de telemóvel. Uma amostra maior não elimina automaticamente o enviesamento.</p><button type="button" class="button secondary" id="largeSampleBtn">Testar com 500 pessoas</button></div>
+        <details class="details"><summary>Ver a fórmula e as condições</summary><p class="formula">Margem máxima aproximada = z × √(0,5 × 0,5 ÷ n) × √((N − n) ÷ (N − 1)) × 100</p><p id="formulaValues"></p><p>A fórmula usa a proporção conservadora de 50% e a correção para uma população finita. Assume amostragem aleatória simples sem reposição, com respostas completas. É uma aproximação normal, sobretudo limitada em amostras pequenas ou proporções muito próximas de 0% ou 100%.</p><p>O nível de confiança descreve o comportamento do método em muitas repetições. Não significa que exista essa probabilidade de o valor fixo da população estar dentro deste intervalo específico.</p><p>Não é apresentado um intervalo para a amostra estratificada: a sua variância deve ser calculada de acordo com os estratos. Aplicar a fórmula da aleatória simples sem essa adaptação seria incorreto.</p></details>
+      </div>
+      <p id="marginLoading" class="small-note">Esta comparação será calculada após a primeira simulação.</p>
+    </section>
+
+    <section id="repeticoes" class="section" aria-labelledby="repetitions-title">
+      <div class="section-heading"><div><div class="eyebrow">UM SORTEIO NÃO CONTA TUDO</div><h2 id="repetitions-title">E se repetirmos a experiência?</h2></div><button type="button" class="button primary" id="repeatBtn" disabled>Repetir 1000 vezes</button></div>
+      <p class="section-lead">Repete a seleção aleatória simples e a estratificada, mantendo a população e o tamanho da amostra. A conveniência mantém-se fixa; não é contada como 1000 novas observações.</p>
+      <p id="repeatStatus" role="status" aria-live="polite" class="small-note">Executa primeiro uma simulação.</p>
+      <div id="repetitionContent" hidden><div class="repeat-summary" id="repeatSummary"></div><figure class="distribution-figure"><figcaption>Como variam as 1000 estimativas de lentidão</figcaption><div id="distributionChart" tabindex="0" aria-label="Gráfico da distribuição; em ecrãs pequenos pode deslocar horizontalmente"></div></figure><p class="small-note">As barras agrupam as percentagens em intervalos de 5 pontos percentuais. A linha assinala a percentagem da população. Não são 2000 pessoas diferentes: cada repetição volta a sortear na mesma população.</p></div>
+    </section>
+
+    <section id="metodo" class="section" aria-labelledby="method-title">
+      <div class="section-heading"><div><div class="eyebrow">TRANSPARÊNCIA E REPRODUÇÃO</div><h2 id="method-title">Testar, descarregar e verificar</h2></div></div>
+      <div class="method-columns"><div><h3>O que está a ser simulado?</h3><p>A população tem 300 pessoas dos 18 aos 29 anos, 350 dos 30 aos 44, 250 dos 45 aos 59 e 100 com 60 ou mais anos. O dispositivo é sorteado independentemente da idade.</p><p>As regras artificiais atribuem maior probabilidade de queixa ao telemóvel: 60% para lentidão e 45% para leitura; no computador, 20% e 15%. Estas regras servem para mostrar o efeito de excluir um grupo. <strong>Não são conclusões sobre aplicações ou pessoas reais.</strong></p><p>A população usa a semente fixa 20261126. O “número do sorteio” só altera a escolha das amostras aleatórias.</p></div><div><h3>Dados e código à disposição</h3><p>Os cálculos são feitos pelo Python no teu navegador através do Pyodide. Não precisas de instalar o Python. As escolhas não são enviadas para uma base de dados.</p><div class="download-controls"><label for="csvChoice">Ficheiro de dados</label><select id="csvChoice"><option value="populacao">População fictícia completa</option><option value="aleatoria_simples">Amostra aleatória simples</option><option value="estratificada_idade">Amostra estratificada</option><option value="conveniencia">Amostra por conveniência</option></select><button type="button" class="button secondary" id="downloadCsvBtn" disabled>Descarregar CSV</button><button type="button" class="button secondary" id="downloadJsonBtn" disabled>Descarregar resultados JSON</button></div><p><a class="download-link" href="simulador.py" download>Descarregar o código Python da página</a></p><p class="small-note">Os CSV usam ponto e vírgula. A população e todas as respostas são fictícias.</p></div></div>
+      <p><a class="download-link" href="original.py" download>Descarregar o script original usado no trabalho</a></p>
+      <details class="details"><summary>Fontes e apoio na preparação</summary><ul class="source-list"><li><a href="https://webinq.ine.pt/public/pages/faqPublic?id=QsHhr3fbAj1IWu9o5xudDsM0kHt_LvuXgPNibgNhHA8" target="_blank" rel="noopener noreferrer">Instituto Nacional de Estatística — Perguntas Frequentes</a>: população, amostra e recolha de informação.</li><li><a href="https://homepage.ufp.pt/cmanso/ALEA/Dossier11.pdf" target="_blank" rel="noopener noreferrer">Maria João Ferreira e Pedro Campos — O Inquérito Estatístico, ALEA</a>: técnicas de amostragem e respetivas limitações.</li><li><a href="https://pages.unipb.pt/~aduarte/ecd/c020-collect.html" target="_blank" rel="noopener noreferrer">António Duarte, Instituto Politécnico de Bragança — Recolha de Dados</a>: seleção, conveniência e enviesamento.</li><li><a href="https://www.dge.mec.pt/sites/default/files/Basico/AEC/relatorio_final_aec_site.pdf" target="_blank" rel="noopener noreferrer">Direção-Geral da Educação — Relatório das Atividades de Enriquecimento Curricular (2013)</a>: exemplo da fórmula de margem de erro com correção de população finita, na página impressa 30.</li></ul><p>O código e esta página foram preparados com apoio de inteligência artificial, a partir das ideias discutidas no trabalho. O objetivo é permitir testar a amostragem de forma prática e visual. As fontes sustentam os conceitos; não validam os resultados fictícios.</p></details>
+    </section>
+  </main>
+  <footer><div><strong>Filipe Almeida</strong><span>CET TPSI · UC00598 · Simulação educativa</span></div><a href="#inicio">Voltar ao início</a></footer>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
