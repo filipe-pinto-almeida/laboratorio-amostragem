@@ -91,6 +91,26 @@ class SimulationTests(unittest.TestCase):
             self.assertNotEqual(changed["samples"][method]["ids"], self.default["samples"][method]["ids"])
         self.assertEqual(run_simulation(seed=0), run_simulation(seed=0))
 
+    def test_preview_records_match_selected_ids_full_csv_and_population(self):
+        configurations = [self.default, run_simulation(sample_n=20, seed=0),
+                          run_simulation(sample_n=500, seed=99999999)]
+        for result in configurations:
+            population = {row["id"]: row for row in read_export(result["exports"]["population_csv"])}
+            for method, preview in result["sample_preview"].items():
+                with self.subTest(n=result["config"]["sample_n"], method=method):
+                    self.assertEqual(len(preview), 12)
+                    self.assertEqual([row["id"] for row in preview], result["samples"][method]["ids"][:12])
+                    exported = read_export(result["exports"][f"sample_{method}_csv"])
+                    for shown, complete in zip(preview, exported):
+                        self.assertEqual(set(shown), {"id", "grupo_etario", "dispositivo", "lentidao", "leitura"})
+                        for field, value in shown.items():
+                            self.assertEqual(str(value), complete[field])
+                            self.assertEqual(str(value), population[shown["id"]][field])
+                        self.assertIs(type(shown["lentidao"]), int)
+                        self.assertIs(type(shown["leitura"]), int)
+                        self.assertIn(shown["lentidao"], (0, 1))
+                        self.assertIn(shown["leitura"], (0, 1))
+
     def test_margin_uses_requested_quantile_and_finite_population_correction(self):
         # Valor independente usando z95 de referência, não a mesma função NormalDist.
         expected = 100 * 1.959963984540054 * math.sqrt(0.25 / 100 * 900 / 999)

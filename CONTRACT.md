@@ -54,6 +54,7 @@ samples:
   aleatoria_simples: SampleSummary
   estratificada_idade: SampleSummary
   conveniencia: SampleSummary
+sample_preview: {aleatoria_simples: [Record], estratificada_idade: [Record], conveniencia: [Record]}
 margin: Margin
 repetitions: {} ou {aleatoria_simples: Repeated, estratificada_idade: Repeated}
 exports: Exports
@@ -67,6 +68,15 @@ Uma categoria com zero pessoas pode estar ausente: usar `get(chave, 0)`.
 população, sinal preservado) e `ids` na ordem de seleção. Percentagens estão em
 **0–100**. Erros e margem estão em **pontos percentuais**. Não arredondar antes de
 calcular; arredondar apenas para apresentação.
+
+`sample_preview` contém as **primeiras 12 respostas fictícias** de cada amostra,
+na mesma ordem de `samples[metodo].ids` e do CSV completo. Cada `Record` tem
+`id`, `grupo_etario`, `dispositivo`, `lentidao` e `leitura`. As respostas são
+inteiros `0` (Não) ou `1` (Sim); o dispositivo é `telemovel` ou `computador`.
+Esta prévia não é uma nova amostra: todos os cálculos continuam a usar as `n`
+pessoas selecionadas. A UI deve indicar que mostra apenas 12 das `n` respostas.
+Na estratificada, os registos estão agrupados pela ordem dos grupos etários;
+as primeiras linhas podem, por isso, pertencer todas ao mesmo grupo.
 
 ### Margem e intervalo
 

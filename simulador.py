@@ -247,6 +247,13 @@ def run_simulation(sample_n=100, seed=20261126, confidence=95, repetitions=0):
         },
         "allocation": allocation,
         "samples": samples,
+        "sample_preview": {
+            method: [
+                {field: row[field] for field in ("id", "grupo_etario", "dispositivo", "lentidao", "leitura")}
+                for row in rows[:12]
+            ]
+            for method, rows in sample_records.items()
+        },
         "margin": margin,
         "repetitions": repetition_results,
         "exports": exports,
