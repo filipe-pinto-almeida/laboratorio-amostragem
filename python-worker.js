@@ -7,7 +7,7 @@ async function initialize() {
   importScripts(`${PYODIDE_BASE}pyodide.js`);
   const pyodide = await loadPyodide({indexURL: PYODIDE_BASE});
   self.postMessage({type: 'status', message: 'A preparar o motor da simulação…'});
-  const response = await fetch(new URL('simulador.py', self.location.href));
+  const response = await fetch(new URL('simulador.py?v=20261128-2', self.location.href));
   if (!response.ok) throw new Error('Não foi possível carregar o código da simulação.');
   const source = await response.text();
   pyodide.runPython(source);

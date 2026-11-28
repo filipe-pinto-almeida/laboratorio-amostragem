@@ -130,7 +130,7 @@ function startWorker() {
   setStatus('A carregar o Python… Na primeira visita pode demorar alguns segundos.');
   updateControls();
   try {
-    worker = new Worker('python-worker.js');
+    worker = new Worker('python-worker.js?v=20261128-2');
     const thisWorker = worker;
     worker.onmessage = ({data}) => {
       if (thisWorker !== worker) return;
